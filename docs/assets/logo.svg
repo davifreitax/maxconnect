@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-label="MaxConnect">
+  <title>MaxConnect</title>
+  <rect width="520" height="120" rx="20" fill="#0E1A2C"/>
+  <g transform="translate(60 60)">
+    <circle r="34" fill="none" stroke="#E5489C" stroke-width="3"/>
+    <circle r="24" fill="none" stroke="#E5489C" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="3 4"/>
+    <path d="M-14 12 Q 2 -22 22 -16" fill="none" stroke="#FF9ACB" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 5"/>
+    <circle cx="-14" cy="12" r="6" fill="#E5489C" stroke="#fff" stroke-width="2.4"/>
+    <rect x="17" y="-21" width="10" height="10" transform="rotate(45 22 -16)" fill="#0E1A2C" stroke="#E5489C" stroke-width="2.4"/>
+  </g>
+  <text x="118" y="76" font-family="'Barlow Condensed','Arial Narrow',Arial,sans-serif" font-size="56" font-weight="700" fill="#E5489C" letter-spacing="1">Max<tspan fill="#E6EDF5" font-weight="600">Connect</tspan></text>
+</svg>

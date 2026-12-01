@@ -1,0 +1,12 @@
+# Rede "host" é necessária para enxergar a LAN, o gateway e as conexões reais da máquina.
+# (Funciona em Linux. No Windows/macOS, rode direto com Python.)
+services:
+  maxconnect:
+    build: .
+    network_mode: host
+    pid: host
+    cap_add: [NET_RAW, NET_ADMIN]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
+    restart: unless-stopped

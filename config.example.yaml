@@ -1,0 +1,68 @@
+# MaxConnect — copie para config.yaml e ajuste. Tudo que não estiver aqui usa o valor padrão.
+
+server:
+  host: 127.0.0.1          # 0.0.0.0 para abrir o painel para outras máquinas da rede
+  port: 8650
+  admin_user: admin
+  admin_password: ""       # vazio = senha aleatória gerada em data/senha_inicial.txt
+
+retention_days: 30
+
+contract:                  # seu plano de internet (usado no relatório e nos alertas de velocidade)
+  isp_name: "Meu Provedor"
+  download_mbps: 300
+  upload_mbps: 150
+  min_avg_pct: 80
+  min_instant_pct: 40
+
+probes:
+  interval_seconds: 20
+  targets:
+    - {name: "Gateway (roteador)", host: auto, role: gateway}
+    - {name: Cloudflare, host: 1.1.1.1, role: external}
+    - {name: Google, host: 8.8.8.8, role: external}
+    - {name: Quad9, host: 9.9.9.9, role: external}
+    # - {name: "Servidor do ERP", host: erp.empresa.com.br, role: external}
+
+thresholds: {latency_ms: 100, jitter_ms: 30, loss_pct: 2, dns_ms: 300, http_ms: 1500}
+
+speedtest:
+  enabled: true
+  interval_minutes: 120    # cada teste consome ~50 MB
+
+lan:
+  enabled: true
+  interval_minutes: 10
+
+infra:
+  interval_seconds: 60
+  hosts:
+    # - name: Servidor de arquivos
+    #   host: 192.168.0.10
+    #   ports: [445, 3389]
+    # - name: Impressora
+    #   host: 192.168.0.50
+    #   ports: [9100]
+    # - name: Site da empresa
+    #   host: www.exemplo.com.br
+    #   ports: [443]
+    #   url: https://www.exemplo.com.br
+    #   expect_status: 200
+    #   cert_warn_days: 15
+
+traffic:
+  process_allowlist: [chrome, msedge, firefox, teams, onedrive, spotify, discord, whatsapp]
+  ip_allowlist: []
+
+alerts:
+  cooldown_minutes: 30
+  min_severity_notify: warning
+  discord_webhook: ""
+  telegram: {bot_token: "", chat_id: ""}
+  webhook_url: ""          # recebe POST JSON (n8n, Make, Zapier, sistema próprio)
+  email:
+    smtp_host: ""          # ex.: smtp.gmail.com (use senha de app)
+    smtp_port: 587
+    username: ""
+    password: ""
+    to: []

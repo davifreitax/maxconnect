@@ -1,0 +1,16 @@
+# Serviço systemd (Linux). Ajuste o caminho e copie para /etc/systemd/system/
+# sudo systemctl daemon-reload && sudo systemctl enable --now maxconnect
+[Unit]
+Description=MaxConnect - monitoramento de rede
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/maxconnect
+ExecStart=/opt/maxconnect/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

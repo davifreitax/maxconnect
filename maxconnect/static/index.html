@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaxConnect</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <div class="brand big"><span class="logo"></span><div><b>Max</b>Connect<small>Seu link de internet, em tempo real</small></div></div>
+    <label>Usuário<input name="user" autocomplete="username" value="admin" required></label>
+    <label>Senha<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+    <button class="btn primary" type="submit">Entrar</button>
+    <p id="loginErr" class="err"></p>
+    <p class="hint">No primeiro acesso, a senha está no arquivo <code>data/senha_inicial.txt</code>.</p>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="brand"><span class="logo"></span><div><b>Max</b>Connect</div></div>
+    <nav id="nav">
+      <a data-view="overview" class="active"><i>◉</i>Visão geral</a>
+      <a data-view="link"><i>⌁</i>Saúde do link</a>
+      <a data-view="traffic"><i>⇅</i>Tráfego &amp; segurança</a>
+      <a data-view="lan"><i>⌂</i>Rede local</a>
+      <a data-view="infra"><i>▤</i>Infraestrutura</a>
+      <a data-view="alerts"><i>!</i>Alertas <span id="alertBadge" class="badge hidden"></span></a>
+      <a data-view="diag"><i>⚒</i>Diagnóstico</a>
+      <a data-view="report"><i>▦</i>Relatórios</a>
+    </nav>
+    <div class="side-foot">
+      <div id="sideStatus" class="side-status"><span class="dot"></span><span>conectando…</span></div>
+      <button id="logout" class="btn ghost sm">Sair</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <h1 id="viewTitle">Visão geral</h1>
+      <div class="top-right"><span id="clock" class="muted"></span></div>
+    </header>
+
+    <!-- VISÃO GERAL -->
+    <section id="v-overview" class="view">
+      <div class="geo">
+        <div class="map-wrap">
+          <div id="map" class="map" role="img" aria-label="Mapa com a sua localização e a rota até o servidor do provedor"></div>
+          <div class="map-status" id="mapStatus"></div>
+          <div class="map-tools">
+            <button class="tool" id="mtMe" title="Centralizar em mim">Minha posição</button>
+            <button class="tool" id="mtRoute" title="Mostrar rota e destinos">Rota e destinos</button>
+            <button class="tool" id="mtPrecise" title="Usar a localização precisa do navegador">Localização precisa</button>
+            <button class="tool" id="mtStreets" aria-pressed="false" title="Mostrar ruas (requer internet)">Ruas</button>
+          </div>
+          <div class="instruments" id="instruments"></div>
+          <div class="map-legend">
+            <span class="lg-me">Você</span><span class="lg-edge">Servidor de borda</span><span class="lg-dest">Destino ativo</span><span class="lg-bad">Destino suspeito</span>
+          </div>
+        </div>
+        <aside class="sheet" id="sheet" aria-label="Ficha técnica do link"></aside>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Latência e perda nas últimas 6 horas</h3></div>
+          <canvas id="ovChart"></canvas><div class="legend" id="ovLegend"></div></div>
+        <div class="card"><div class="card-h"><h3>Alertas recentes</h3><a class="link" data-goto="alerts">Ver todos</a></div>
+          <div id="ovAlerts" class="alert-list"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Alvos monitorados</h3><span class="muted" id="ovGw"></span></div>
+        <div class="table-wrap"><table id="ovTargets"></table></div></div>
+    </section>
+
+    <!-- LINK -->
+    <section id="v-link" class="view hidden">
+      <div class="toolbar">
+        <div class="seg" id="linkRange"><button data-h="1">1h</button><button data-h="6" class="on">6h</button><button data-h="24">24h</button><button data-h="168">7 dias</button><button data-h="720">30 dias</button></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Latência por alvo (ms)</h3></div><canvas id="chLat"></canvas><div class="legend" id="lgLat"></div></div>
+        <div class="card"><div class="card-h"><h3>Perda de pacotes por alvo (%)</h3></div><canvas id="chLoss"></canvas><div class="legend" id="lgLoss"></div></div>
+        <div class="card"><div class="card-h"><h3>Jitter (ms)</h3></div><canvas id="chJit"></canvas><div class="legend" id="lgJit"></div></div>
+        <div class="card"><div class="card-h"><h3>Nota de saúde (0–100)</h3></div><canvas id="chScore"></canvas></div>
+        <div class="card"><div class="card-h"><h3>Tempo de resposta DNS (ms)</h3></div><canvas id="chDns"></canvas><div class="legend" id="lgDns"></div></div>
+        <div class="card"><div class="card-h"><h3>Tempo até o 1º byte HTTP (ms)</h3></div><canvas id="chHttp"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Testes de velocidade</h3><button id="btnSpeed" class="btn primary sm">Executar teste agora</button></div>
+        <div id="speedSummary" class="speed-summary"></div>
+        <canvas id="chSpeed"></canvas><div class="legend" id="lgSpeed"></div>
+        <div class="table-wrap"><table id="speedTable"></table></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Servidores DNS</h3></div><div class="table-wrap"><table id="dnsTable"></table></div>
+          <div id="dnsIntegrity" class="note"></div></div>
+        <div class="card"><div class="card-h"><h3>Verificações HTTP/TLS</h3></div><div class="table-wrap"><table id="httpTable"></table></div></div>
+      </div>
+    </section>
+
+    <!-- TRÁFEGO -->
+    <section id="v-traffic" class="view hidden">
+      <div id="trafficWarn"></div>
+      <div class="kpis" id="trafficKpis"></div>
+      <div class="card"><div class="card-h"><h3>Vazão total (Mbps) — última hora</h3></div><canvas id="chThr"></canvas><div class="legend" id="lgThr"></div></div>
+      <div class="card"><div class="card-h"><h3>Conexões sinalizadas</h3><span class="muted">IPs maliciosos, portas suspeitas</span></div>
+        <div class="table-wrap"><table id="flagTable"></table></div></div>
+      <div class="card"><div class="card-h"><h3>Comunicação periódica (beaconing)</h3><span class="muted">padrão típico de malware com servidor de comando</span></div>
+        <div class="table-wrap"><table id="beaconTable"></table></div></div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Processos com mais conexões</h3></div><div class="table-wrap"><table id="procTable"></table></div></div>
+        <div class="card"><div class="card-h"><h3>Destinos externos mais acessados</h3></div><div class="table-wrap"><table id="remoteTable"></table></div></div>
+        <div class="card"><div class="card-h"><h3>Portas abertas nesta máquina</h3></div><div class="table-wrap"><table id="listenTable"></table></div></div>
+        <div class="card"><div class="card-h"><h3>Interfaces de rede</h3></div><div class="table-wrap"><table id="ifTable"></table></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Inteligência de ameaças</h3><button id="btnTi" class="btn sm">Atualizar listas</button></div><div id="tiStatus"></div></div>
+      <div class="card"><div class="card-h"><h3>Todas as conexões</h3><input id="connFilter" class="input sm" placeholder="filtrar por processo, IP ou porta"></div>
+        <div class="table-wrap tall"><table id="connTable"></table></div></div>
+    </section>
+
+    <!-- LAN -->
+    <section id="v-lan" class="view hidden">
+      <div class="kpis" id="lanKpis"></div>
+      <div class="card"><div class="card-h"><h3>Dispositivos na rede</h3>
+        <div class="row"><input id="devFilter" class="input sm" placeholder="filtrar"><button id="btnScan" class="btn primary sm">Escanear agora</button></div></div>
+        <div class="table-wrap tall"><table id="devTable"></table></div>
+        <p class="note">Marque como <b>confiável</b> os dispositivos que você reconhece. Dispositivos novos geram alerta. MAC "aleatório" é normal em celulares modernos.</p>
+      </div>
+    </section>
+
+    <!-- INFRA -->
+    <section id="v-infra" class="view hidden">
+      <div id="infraGrid" class="infra-grid"></div>
+    </section>
+
+    <!-- ALERTAS -->
+    <section id="v-alerts" class="view hidden">
+      <div class="toolbar">
+        <select id="fSev" class="input sm"><option value="">Todas as severidades</option><option value="critical">Crítico</option><option value="warning">Atenção</option><option value="info">Informativo</option></select>
+        <select id="fCat" class="input sm"><option value="">Todas as categorias</option><option value="link">Link</option><option value="security">Segurança</option><option value="lan">Rede local</option><option value="infra">Infraestrutura</option><option value="anomaly">Anomalia</option></select>
+        <label class="chk"><input type="checkbox" id="fOpen"> só não reconhecidos</label>
+        <span class="spacer"></span>
+        <button id="btnTestNotify" class="btn sm">Testar notificação</button>
+        <button id="btnAckAll" class="btn sm">Reconhecer todos</button>
+      </div>
+      <div id="alertsList" class="alert-list big"></div>
+    </section>
+
+    <!-- DIAGNÓSTICO -->
+    <section id="v-diag" class="view hidden">
+      <div class="card auto-diag">
+        <div><h3>Diagnóstico automático</h3><p class="muted">Testa interface → roteador → internet → DNS → HTTPS → integridade → qualidade, e diz onde está o problema.</p></div>
+        <button id="btnAuto" class="btn primary">Diagnosticar minha conexão</button>
+      </div>
+      <div id="autoResult"></div>
+      <div class="card">
+        <div class="tabs" id="diagTabs">
+          <button data-t="ping" class="on">Ping</button><button data-t="traceroute">Traceroute</button><button data-t="dns">DNS</button>
+          <button data-t="ports">Portas</button><button data-t="http">HTTP/TLS</button><button data-t="ip">Investigar IP</button>
+        </div>
+        <form id="diagForm" class="diag-form">
+          <input name="host" class="input" placeholder="ex.: 8.8.8.8 ou exemplo.com.br" required>
+          <input name="extra" class="input hidden" placeholder="">
+          <select name="type" class="input hidden"><option>A</option><option>AAAA</option><option>MX</option><option>TXT</option><option>NS</option><option>CNAME</option><option>SOA</option><option>PTR</option></select>
+          <button class="btn primary" type="submit">Executar</button>
+        </form>
+        <div id="diagOut" class="diag-out"></div>
+      </div>
+    </section>
+
+    <!-- RELATÓRIO -->
+    <section id="v-report" class="view hidden">
+      <div class="toolbar noprint">
+        <div class="seg" id="repRange"><button data-d="1">24h</button><button data-d="7" class="on">7 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button></div>
+        <span class="spacer"></span>
+        <button id="btnCsv" class="btn sm">Exportar CSV</button>
+        <button id="btnPrint" class="btn primary sm">Imprimir / salvar PDF</button>
+      </div>
+      <div id="reportBody"></div>
+    </section>
+  </main>
+</div>
+<div id="tip" class="tip hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/vendor/topojson-client.min.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/geo.js"></script>
+</body>
+</html>

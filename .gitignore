@@ -1,0 +1,16 @@
+# dados locais e segredos
+data/
+config.yaml
+*.db
+*.db-wal
+*.db-shm
+.env
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# sistema
+.DS_Store
+Thumbs.db
